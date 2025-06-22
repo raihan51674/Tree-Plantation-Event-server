@@ -52,6 +52,14 @@ async function run() {
     });
 
 
+    //get data in the database
+    app.get("/addEvent", async(req, res)=>{
+      const result = await collectionEvent.find().toArray()
+      res.status(200).send({ message: "Successfully get event", result });
+
+    })
+
+
     // Start Server after DB is connected
     app.listen(port, () => {
       console.log(`🚀 Server running on port ${port}`);
