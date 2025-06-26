@@ -8,10 +8,11 @@ const cookie = require('cookie-parser');
 const app = express();
 const port = process.env.PORT || 3000;
 
+
 // Middleware
 app.use(cors(
   {
-    origin: ['http://localhost:5173'], 
+    origin: [process.env.Fronted_URL], // Allow requests from the frontend URL
     credentials: true, // Allow credentials (cookies, authorization headers, etc.)
   }
 ));
@@ -137,7 +138,7 @@ async function run() {
      })
 
 
-  app.get("/addEvent", async (req, res) => {
+  app.get("/addEvent",  verifyToken, async (req, res) => {
   const email = req.query.email;
   const {searchParams} = req.query
   console.log(searchParams, " :  searchParams in get addEvent");
@@ -157,17 +158,6 @@ async function run() {
     res.status(500).send({ message: "Failed to get events", error: err.message });
   }
 });
-
-
-    //individual users data filter
-//   app.get("/addEvent", async (req, res) => {
-//   const email = req.query.email;
-//   console.log(email);
-//   const query = { creatorEmail: email };
-//   console.log(query);
-//   const result = await collectionEvent.find(query).toArray();
-//   res.send({ message: "Successfully fetch individual events", result });
-// });
 
 
 
