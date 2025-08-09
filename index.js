@@ -3,21 +3,23 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
-const cookie = require('cookie-parser');
+const cookieParser = require("cookie-parser");
+
 
 const app = express();
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 4000;
+
 
 
 // Middleware
 app.use(cors(
   {
-    origin: [process.env.Fronted_URL], // Allow requests from the frontend URL
+  origin: ["http://localhost:5173"],
     credentials: true, // Allow credentials (cookies, authorization headers, etc.)
   }
 ));
 app.use(express.json());
-app.use(cookie());
+app.use(cookieParser()); 
 
 
 //verify token middleware
@@ -57,7 +59,8 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect to MongoDB
-    await client.connect();
+    // await client.connect();
+
     console.log("✅ Connected to MongoDB");
 
     // Get Collection
@@ -72,7 +75,13 @@ async function run() {
     console.log("Generated JWT Token:", token);
     
     // Set the token in a cookie
-    res.cookie('token', token, { httpOnly: true, secure: true }); // Set cookie with httpOnly and secure flags
+    res.cookie('token', token, {
+      //  httpOnly: true, 
+      //  secure: process.env.NODE_ENV === 'production' 
+        httpOnly: true,
+        secure: true, // 🔒 Required for cross-origin HTTPS
+       sameSite: 'None',
+      });
     res.send({ token });
   })
 
@@ -97,7 +106,7 @@ async function run() {
    })
 
     // POST: Add New Event
-    app.post("/addEvent", async (req, res) => {
+    app.post("/addEvent", verifyToken, async (req, res) => {
     try {
         const data = req.body;
         const result = await collectionEvent.insertOne(data);
@@ -106,10 +115,6 @@ async function run() {
         res.status(500).send({ message: "Failed to add event", error: error.message });
     }
     });
-
-
-  
-
 
     //get single data details
     app.get("/addEvent/:id", async(req, res)=>{
@@ -131,14 +136,17 @@ async function run() {
     })
 //delete data
     app.delete("/addEvent/:id", async(req, res)=>{ 
+      
+      
       const {id} = req.params
+      console.log("deleted id",id);
       const query = {_id : new ObjectId(id)}
       const result = await collectionEvent.deleteOne(query)
       res.status(200).send({ message: "Successfully deleted event", result });
      })
 
 
-  app.get("/addEvent",  verifyToken, async (req, res) => {
+  app.get("/addEvent", async (req, res) => {
   const email = req.query.email;
   const {searchParams} = req.query
   console.log(searchParams, " :  searchParams in get addEvent");
